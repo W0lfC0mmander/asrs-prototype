@@ -1,0 +1,6 @@
+flask
+numpy
+scipy
+opencv-python-headless
+pdf2image
+pillow
