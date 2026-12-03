@@ -29,13 +29,30 @@ Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs 
   the previous status is kept in the audit payload.
 - **FR-12:** enrollment and threshold changes require instructor/TA; denied attempts are logged.
 
+## Results on real sign-in sheets (6 class sheets, reference = first-week sheet)
+Run: `python evaluate_real.py --reference week1.pdf --tests week2.pdf ...` (pass your own PDFs; they are never committed).
+Calibrated on the first two later sheets, scored on the last three (74 enrolled references, 183 held-out genuine pairs):
+
+| Measure | Result |
+|---|---|
+| Table found / layout read | 18 of 22 pages (the other 4 are free-form overflow pages) |
+| Genuine-vs-impostor separation (AUC) | 0.62 (synthetic data: ~0.99) |
+| Identify the right student among 74 (top-1 / top-5) | 20% / 30% (chance: 1.4%) |
+| At the calibrated threshold (0.77): false-accept / auto-marked genuine | 1.4% / 18% |
+
+**Conclusion:** the pipeline, policy engine, review queue and audit trail work on real sheets, and the system
+never auto-marks absent. But the classical matcher is too weak to save much reviewer time on real handwriting
+(students also change style week to week). Replacing `matcher.py` with a learned verifier is the main next step.
+No hand-labelled ground truth exists: later signatures are assumed genuine for the row's student.
+
 ## Known limitations (not yet built)
-- **OCR of printed names is stubbed:** students are identified by roster order (Section 8.1 step 2).
-- Segmentation assumes an unskewed, single-page, ruled table.
+- `pipeline.py` (synthetic sheets) still identifies students by roster order. Real photographed sheets use
+  `photoscan.py` + `identity.py` (OCR of names/Z-Numbers), exercised by `evaluate_real.py` and `run_real_sheet.py`.
+- Free-form overflow pages (students writing their own names outside the table) are skipped, not guessed at.
 - Matcher is a classical baseline. Threshold 0.55 comes from synthetic data and **must be re-derived on real
   consented signatures** before any real use (NFR-8).
 - NFR-1/NFR-2 not met: no encryption at rest/TLS, and "login" is a user-id lookup with no passwords.
-- NFR-5 (50 students < 5 min) not yet measured; sheets over ~18 rows per page are untested.
+- NFR-5 (50 students < 5 min) not yet measured. Reading a real sheet page takes ~5 s for table detection plus ~10 s of OCR.
 
 ## AI-assistance record (report Section 8.3)
 Claude generated the scaffold, matcher, synthetic fixtures, and tests. Review line by line before submitting:

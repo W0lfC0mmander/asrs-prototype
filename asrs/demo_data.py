@@ -18,7 +18,7 @@ def build(db_path=":memory:", enroll_last=False):
         for i, n in enumerate(NAMES):
             conn.execute("INSERT INTO students VALUES(?,?,?,?)", (f"S{i:03d}", n, SECTION, i))
     kosh = auth.get_actor(conn, "kosh")
-    policy.set_config(conn, kosh, SECTION, THRESHOLD, "baseline-blurcorr-0.1")
+    policy.set_config(conn, kosh, SECTION, THRESHOLD, "baseline-blurcorr-0.3")
     n_enrol = len(NAMES) if enroll_last else len(NAMES) - 1     # last student: no reference on file
     for i in range(n_enrol):
         reference_store.enroll(conn, kosh, f"S{i:03d}", syn.signature(i, 10_000 + i))

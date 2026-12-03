@@ -9,18 +9,41 @@ interface `score(crop, reference) -> float` and MODEL_VERSION stay the same.
 import cv2
 import numpy as np
 
-MODEL_VERSION = "baseline-blurcorr-0.1"
+MODEL_VERSION = "baseline-blurcorr-0.3"
 CANVAS = (256, 96)            # w, h
 BLUR_SIGMA = 4.0
 
 
+def _is_straight_rule(ys, xs, crop_w, crop_h):
+    """A long, perfectly straight stroke is a strike-through / ruled line, not handwriting."""
+    if len(xs) < 20:
+        return False
+    pts = np.column_stack([xs, ys]).astype(np.float64)
+    pts -= pts.mean(axis=0)
+    ev = np.linalg.eigvalsh(np.cov(pts.T))             # ascending
+    length = 4 * np.sqrt(max(ev[1], 1e-9))
+    straight = np.sqrt(max(ev[0], 0) / max(ev[1], 1e-9)) < 0.05
+    return straight and (length >= 0.5 * crop_w or length >= 0.7 * crop_h)
+
+
+def _flatten(gray):
+    """Remove shadows/gray bands from photographed pages: divide by an estimate of the paper background."""
+    k = max(9, (min(gray.shape) // 3) | 1)
+    bg = cv2.morphologyEx(gray, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    return cv2.divide(gray, np.maximum(bg, 1), scale=255)
+
+
 def _ink_mask(gray):
-    _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    _, bw = cv2.threshold(_flatten(gray), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
     keep = np.zeros_like(bw)
-    for i in range(1, n):                       # drop specks of scan noise
-        if stats[i, cv2.CC_STAT_AREA] >= 12:
-            keep[lab == i] = 255
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] < 12:     # drop specks of scan noise
+            continue
+        ys, xs = np.nonzero(lab == i)
+        if _is_straight_rule(ys, xs, gray.shape[1], gray.shape[0]):
+            continue
+        keep[ys, xs] = 255
     return keep
 
 

@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 demo_out/
 *.db
+# real student sheets and anything derived from them are education records (FERPA): never commit
+*.pdf
+*.pkl
+*.jpg
+*.jpeg
+*.png
+real_data/
+cache/
