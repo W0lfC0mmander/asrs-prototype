@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% block title %}{{ sid }}{% endblock %}
+{% block body %}
+<p class="small"><a href="/">&larr; All classes</a></p>
+<div class="row" style="justify-content:space-between;align-items:center">
+  <h1>{{ sid }}</h1>
+  {% if info.pending %}<a class="btn" href="{{ url_for('review_list', sid=sid) }}">Review {{ info.pending }} flagged row{{ '' if info.pending == 1 else 's' }}</a>{% endif %}
+</div>
+<div class="stats">
+  <div class="stat"><b>{{ info.students }}</b><span>students on the roster</span></div>
+  <div class="stat"><b>{{ info.references }}</b><span>reference signatures</span></div>
+  <div class="stat"><b>{{ info.sessions }}</b><span>sheets uploaded</span></div>
+  <div class="stat"><b>{{ info.pending }}</b><span>rows waiting for review</span></div>
+</div>
+
+<div class="card">
+  <h2>Upload a sign-in sheet</h2>
+  {% if not info.references %}<div class="flash warn">No reference signatures yet. Add the first-week sheet below first, or every row will need review.</div>{% endif %}
+  <form method="post" action="{{ url_for('class_upload', sid=sid) }}" enctype="multipart/form-data" data-upload>
+    <label class="drop"><input type="file" name="sheet" required accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
+      <strong>Drop the sheet here, or click to choose</strong><span class="muted small">PDF or JPEG photo/scan. Multi-page PDFs are fine.</span><div class="name"></div></label>
+    <div class="row" style="margin-top:14px">
+      <label class="f">Class date<input type="date" name="session_date" value="{{ today }}" required></label>
+      <button class="btn" type="submit">Read the sheet</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Sheets</h2>
+  {% if sessions %}
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Verified present</th><th>Decided by staff</th><th>Waiting for review</th><th></th></tr></thead><tbody>
+  {% for s in sessions %}
+    <tr><td><strong>{{ s.date }}</strong></td><td>{{ s.auto }}</td><td>{{ s.human }}</td>
+      <td>{% if s.pending %}<span class="chip warn">! {{ s.pending }}</span>{% else %}<span class="chip ok">✓ 0</span>{% endif %}</td>
+      <td><a class="btn sm ghost" href="{{ url_for('session_page', sid=sid, date=s.date) }}">Open results</a>
+          <a class="btn sm ghost" href="{{ url_for('session_export', sid=sid, date=s.date) }}">Download CSV</a></td></tr>
+  {% endfor %}</tbody></table></div>
+  {% else %}<div class="empty">No sheets uploaded yet.</div>{% endif %}
+</div>
+
+<details class="card">
+  <summary>Roster and reference signatures ({{ roster|length }})</summary>
+  <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Student</th><th>Reference signature</th></tr></thead><tbody>
+  {% for r in roster %}<tr><td>{{ r.name }}</td><td>{% if r.ref_v %}<img class="sig" loading="lazy" alt="Reference signature for {{ r.name }}" src="{{ url_for('student_ref', sid=r.student_id) }}">{% else %}<span class="chip muted">None on file</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <form style="margin-top:18px" method="post" action="{{ url_for('class_references', sid=sid) }}" enctype="multipart/form-data" data-upload>
+    <h3>Add or replace reference signatures</h3>
+    <label class="drop"><input type="file" name="sheet" required accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
+      <strong>Drop a sheet to use as references</strong><span class="muted small">Newer signatures replace older ones for the same student.</span><div class="name"></div></label>
+    <p><button class="btn" type="submit">Add references</button></p>
+  </form>
+</details>
+
+<details class="card">
+  <summary>Settings</summary>
+  <form class="row" style="margin-top:12px" method="post" action="{{ url_for('class_threshold', sid=sid) }}">
+    <label class="f">Match threshold <small>Rows scoring at or above this are marked “verified present”. Applies to new uploads.</small>
+      <input type="number" name="threshold" min="0" max="1" step="0.01" value="{{ '%.2f'|format(info.threshold) }}" style="width:110px"></label>
+    <button class="btn ghost" type="submit">Save</button>
+  </form>
+</details>
+{% endblock %}

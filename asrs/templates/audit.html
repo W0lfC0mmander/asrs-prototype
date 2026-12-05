@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}
+{% block body %}
+<h1>Audit log</h1>
+<p class="lead">Every automatic decision, staff decision, upload and export is recorded here and cannot be edited or deleted.</p>
+<form class="row card" method="get">
+  <label class="f">Event<select name="event"><option value="">All</option>{% for t in types %}<option {{ 'selected' if t == event }}>{{ t }}</option>{% endfor %}</select></label>
+  <label class="f">Student ID<input type="text" name="student" value="{{ student or '' }}" placeholder="optional"></label>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<div class="card"><div class="tablewrap"><table>
+  <thead><tr><th>When (UTC)</th><th>Event</th><th>By</th><th>Student</th><th>Details</th></tr></thead><tbody>
+  {% for e in entries %}<tr><td class="small muted">{{ e.timestamp }}</td><td><span class="chip muted">{{ e.event_type }}</span></td><td>{{ e.actor }}</td><td>{{ e.name or e.student_id or '' }}</td><td class="small muted">{{ e.payload }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No entries.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="muted small">Showing the latest {{ entries|length }} entries.</p></div>
+{% endblock %}

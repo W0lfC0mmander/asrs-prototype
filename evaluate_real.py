@@ -30,7 +30,8 @@ def load_rows(pdf, cache=None):
             skipped += 1
             continue
         for i, row in enumerate(r["rows"]):
-            rows.append({"date": date, "page": pno, "row": i, "name": row["name"], "z": row["znum"], "sig": row["sig"]})
+            rows.append({"date": date, "page": pno, "row": i, "name": row["name"], "z": row["znum"], "sig": row["sig"],
+                         "sig_loose": row["sig_loose"], "sig_wide": row["sig_wide"]})
     out = {"rows": rows, "pages_skipped": skipped}
     if key:
         os.makedirs(cache, exist_ok=True)
@@ -71,10 +72,15 @@ def main():
     ap.add_argument("--tests", nargs="+", required=True)
     ap.add_argument("--cache")
     ap.add_argument("--target-far", type=float, default=0.01)
+    ap.add_argument("--variant", default="sig", choices=["sig", "sig_loose", "sig_wide"],
+                    help="which cell crop to score: tight (default), loose margin, or padded past the ruled lines")
     a = ap.parse_args()
 
     ref_d = load_rows(a.reference, a.cache)
     test_d = [load_rows(p, a.cache) for p in a.tests]
+    for d in [ref_d] + test_d:                      # score the chosen crop variant
+        for r in d["rows"]:
+            r["sig"] = r[a.variant]
     all_rows = ref_d["rows"] + [r for d in test_d for r in d["rows"]]
     roster = identity.Roster(all_rows)
     print(f"pages with no ruled table (skipped, not guessed): {ref_d['pages_skipped'] + sum(d['pages_skipped'] for d in test_d)}")

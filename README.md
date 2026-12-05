@@ -3,7 +3,18 @@
 Rudimentary implementation of the Decision Intelligence pipeline from the Assignment 2
 Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs on synthetic signatures only.
 
-## Run
+## Web app (recommended)
+    pip install -r requirements.txt     # also needs the tesseract-ocr and poppler-utils programs
+    python -m asrs.app                  # then open http://127.0.0.1:5000
+1. **New class** - upload the first-week sheet; the program builds the roster and each student's reference signature.
+2. **Upload a sheet** - drag in a photo/PDF, pick the date, and watch the progress bar (about 15 s per page).
+3. **Results** - verified-present rows, rows needing review, and roster students not found on the sheet.
+4. **Review** - side-by-side signatures; **P** = present, **A** = absent, the next flagged row opens automatically.
+5. **Download CSV** or browse the **Audit log**.
+Runs on 127.0.0.1 only. The database and uploaded sheets live in `./data` (git-ignored). "Signed in as" is a dropdown,
+not a login. Pass a different folder with `ASRS_DATA=/path python -m asrs.app`.
+
+## Command-line scripts
     python demo.py                      # end-to-end evidence for report Section 8.4 -> demo_out/
     python -m unittest discover -s tests -v
     python evaluate.py                  # score separability (FR-4 / NFR-8 baseline)
@@ -31,14 +42,14 @@ Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs 
 
 ## Results on real sign-in sheets (6 class sheets, reference = first-week sheet)
 Run: `python evaluate_real.py --reference week1.pdf --tests week2.pdf ...` (pass your own PDFs; they are never committed).
-Calibrated on the first two later sheets, scored on the last three (74 enrolled references, 183 held-out genuine pairs):
+Calibrated on the first two later sheets, scored on the last three (73 enrolled references, 177 held-out genuine pairs):
 
 | Measure | Result |
 |---|---|
 | Table found / layout read | 18 of 22 pages (the other 4 are free-form overflow pages) |
 | Genuine-vs-impostor separation (AUC) | 0.62 (synthetic data: ~0.99) |
-| Identify the right student among 74 (top-1 / top-5) | 20% / 30% (chance: 1.4%) |
-| At the calibrated threshold (0.77): false-accept / auto-marked genuine | 1.4% / 18% |
+| Identify the right student among 73 (top-1 / top-5) | 21% / 31% (chance: 1.4%) |
+| At the calibrated threshold (0.77): false-accept / auto-marked genuine | 1.4% / 19% |
 
 **Conclusion:** the pipeline, policy engine, review queue and audit trail work on real sheets, and the system
 never auto-marks absent. But the classical matcher is too weak to save much reviewer time on real handwriting

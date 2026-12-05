@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% block title %}{{ sid }} · {{ date }}{% endblock %}
+{% block body %}
+<p class="small"><a href="{{ url_for('class_page', sid=sid) }}">&larr; {{ sid }}</a></p>
+<div class="row" style="justify-content:space-between;align-items:center">
+  <h1>{{ date }} sign-in sheet</h1>
+  <div class="row">
+    {% if counts.pending %}<a class="btn" href="{{ url_for('review_list', sid=sid) }}">Review {{ counts.pending }} flagged</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('session_export', sid=sid, date=date) }}">Download CSV</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat"><b>{{ counts.auto }}</b><span>verified present automatically</span></div>
+  <div class="stat"><b>{{ counts.pending }}</b><span>waiting for your review</span></div>
+  <div class="stat"><b>{{ counts.resolved }}</b><span>decided by staff</span></div>
+  <div class="stat"><b>{{ missing|length }}</b><span>roster students not on this sheet</span></div>
+</div>
+
+<div class="card">
+  <div class="filters" role="group" aria-label="Filter rows">
+    <button type="button" data-filter="all" aria-pressed="true">All ({{ rows|length }})</button>
+    <button type="button" data-filter="auto" aria-pressed="false">Verified ({{ counts.auto }})</button>
+    <button type="button" data-filter="pending" aria-pressed="false">Needs review ({{ counts.pending }})</button>
+    <button type="button" data-filter="resolved" aria-pressed="false">Decided ({{ counts.resolved }})</button>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Student</th><th>Result</th><th>Signed today</th><th>Reference</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-state="{{ r.state }}">
+        <td class="muted">{{ loop.index }}</td>
+        <td style="white-space:nowrap">{% if r.name %}<strong>{{ r.name }}</strong>{% else %}<span class="muted">Unknown row</span>{% endif %}
+            {% if r.ocr_name and r.name and r.ocr_name != r.name %}<div class="muted small">read as “{{ r.ocr_name }}”</div>{% endif %}</td>
+        <td><span class="chip {{ r.kind }}">{{ {'ok':'✓','warn':'!','bad':'✕','muted':'–'}[r.kind] }} {{ r.label_short }}</span>
+            {% if r.detail %}<div class="muted small" style="margin-top:3px">{{ r.detail }}</div>{% endif %}
+            {% if r.confidence is not none %}<div class="muted small">Match: {{ r.band }} ({{ '%.2f'|format(r.confidence) }})</div>{% endif %}
+            {% if r.item_id and r.state == 'pending' %}<a class="btn sm" style="margin-top:6px" href="{{ url_for('review_detail', item_id=r.item_id) }}">Review</a>{% endif %}</td>
+        <td><img class="sig" loading="lazy" alt="Signature on the sheet, row {{ loop.index }}" src="{{ url_for('scanrow_png', scan_id=r.scan_id, row=r.row_index) }}"></td>
+        <td>{% if r.student_id %}<img class="sig" loading="lazy" alt="Reference signature" src="{{ url_for('student_ref', sid=r.student_id) }}" onerror="this.replaceWith(document.createTextNode('none on file'))">{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% if missing %}
+<div class="card">
+  <h2>Roster students not found on this sheet</h2>
+  <p class="muted small">The program never decides absence on its own. Mark each student yourself (for example, absent if they simply did not sign).</p>
+  <div class="tablewrap"><table><tbody>
+  {% for m in missing %}
+    <tr><td>{{ m.name }}</td><td style="text-align:right">
+      <form method="post" action="{{ url_for('session_decide', sid=sid, date=date) }}" style="display:inline">
+        <input type="hidden" name="student_id" value="{{ m.student_id }}">
+        <button class="btn sm ok" name="final_status" value="PRESENT_CONFIRMED">Present</button>
+        <button class="btn sm bad" name="final_status" value="ABSENT">Absent</button></form></td></tr>
+  {% endfor %}</tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}

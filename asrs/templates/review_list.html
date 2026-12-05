@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Review{% endblock %}
+{% block body %}
+<p class="small"><a href="{{ url_for('class_page', sid=sid) }}">&larr; {{ sid }}</a></p>
+<h1>Flagged rows</h1>
+{% if not items %}
+<div class="card empty"><h2>Nothing waiting for review</h2><p>Every row for this class has been decided.</p></div>
+{% else %}
+<p class="lead">{{ items|length }} row{{ '' if items|length == 1 else 's' }} need a person to decide. Each takes a few seconds.</p>
+<p><a class="btn big" href="{{ url_for('review_detail', item_id=items[0].item_id) }}">Start reviewing</a></p>
+<div class="card"><div class="tablewrap"><table>
+  <thead><tr><th>Student</th><th>Date</th><th>Why flagged</th><th>Match</th><th>Signed</th><th></th></tr></thead><tbody>
+  {% for i in items %}
+    <tr><td>{{ i.name or i.student_id or 'Unidentified row' }} {% if i.overdue %}<span class="chip bad">overdue</span>{% endif %}</td>
+      <td>{{ i.session_date }}</td>
+      <td>{{ {'LOW_CONFIDENCE':'Does not clearly match','NO_REFERENCE_ON_FILE':'No reference on file','UNRESOLVED_ROW':'Row not identified','PROCESSING_ERROR':'Processing error'}.get(i.reason, i.reason) }}</td>
+      <td>{{ i.band }}{% if i.confidence is not none %} <span class="muted small">({{ '%.2f'|format(i.confidence) }})</span>{% endif %}</td>
+      <td><img class="sig" loading="lazy" alt="Signature" src="{{ url_for('image', item_id=i.item_id, which='scan') }}"></td>
+      <td><a class="btn sm ghost" href="{{ url_for('review_detail', item_id=i.item_id) }}">Review</a></td></tr>
+  {% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}

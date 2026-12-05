@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Working…{% endblock %}
+{% block body %}
+<div class="card" style="max-width:640px;margin:30px auto">
+  <h1 id="title">{{ job.title or 'Working…' }}</h1>
+  <p class="lead" id="msg">{{ job.message }}</p>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="bar"></div></div>
+  <p class="muted small" id="hint">Reading handwriting takes about 15 seconds per page. You can leave this page open.</p>
+  <div id="err" class="flash bad" hidden></div>
+  <p hidden><a id="cont" class="btn big" href="/">Continue</a></p>
+  <p id="back" hidden><a class="btn ghost" href="/">Back to classes</a></p>
+</div>
+<script>
+(function () {
+  var url = "{{ url_for('job_json', jid=job.id) }}", bar = document.getElementById('bar');
+  function tick() {
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      bar.style.width = Math.round(j.progress * 100) + '%';
+      bar.parentNode.setAttribute('aria-valuenow', Math.round(j.progress * 100));
+      document.getElementById('msg').textContent = j.message;
+      if (j.status === 'done') {
+        if (!j.summary) { window.location = j.url || '/'; return; }
+        document.getElementById('title').textContent = 'All set';
+        document.getElementById('msg').textContent = j.summary;
+        document.getElementById('hint').hidden = true;
+        var c = document.getElementById('cont'); c.href = j.url || '/'; c.parentNode.hidden = false; return;
+      }
+      if (j.status === 'error') {
+        var e = document.getElementById('err'); e.textContent = j.error; e.hidden = false;
+        document.getElementById('back').hidden = false; document.getElementById('hint').hidden = true; return;
+      }
+      setTimeout(tick, 900);
+    }).catch(function () { setTimeout(tick, 2000); });
+  }
+  tick();
+})();
+</script>
+{% endblock %}

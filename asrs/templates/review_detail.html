@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Review{% endblock %}
+{% block body %}
+<p class="small"><a href="{{ url_for('review_list', sid=d.section_id) }}">&larr; All flagged rows</a>
+  {% if pos %} · row {{ pos }} of {{ total }}{% endif %}</p>
+<div data-review>
+<h1>{{ name or d.student_id or 'Unidentified row' }}</h1>
+<p class="lead">{{ d.session_date }} · Flagged because:
+  <strong>{{ {'LOW_CONFIDENCE':'the signature does not clearly match the reference','NO_REFERENCE_ON_FILE':'there is no reference signature on file','UNRESOLVED_ROW':'the program could not tell whose row this is','PROCESSING_ERROR':'a processing error occurred'}.get(d.reason, d.reason) }}</strong>
+  {% if d.confidence is not none %}· Match: <strong>{{ band }}</strong> <span class="muted">({{ '%.2f'|format(d.confidence) }}, needs {{ '%.2f'|format(thr) }})</span>{% endif %}
+  {% if ocr_name %}<br><span class="muted small">Name on the sheet, as read by the program: “{{ ocr_name }}”</span>{% endif %}</p>
+
+<div class="compare">
+  <div class="pane"><h3>Signed on the sheet</h3>{% if d.scan_png %}<img alt="Signature on the sheet" src="{{ url_for('image', item_id=d.item_id, which='scan') }}">{% else %}<div class="none">No image</div>{% endif %}</div>
+  <div class="pane"><h3>Reference signature</h3>{% if d.reference_png %}<img alt="Reference signature" src="{{ url_for('image', item_id=d.item_id, which='reference') }}">{% else %}<div class="none">No reference on file</div>{% endif %}</div>
+</div>
+
+{% if pending %}
+<form method="post" action="{{ url_for('form_decide', item_id=d.item_id) }}" class="card" style="margin-top:16px">
+  <div class="decide">
+    <button class="btn ok big" name="final_status" value="PRESENT_CONFIRMED" {{ 'disabled' if not d.student_id }}>✓ Present <kbd>P</kbd></button>
+    <button class="btn bad big" name="final_status" value="ABSENT" {{ 'disabled' if not d.student_id }}>✕ Absent <kbd>A</kbd></button>
+    <input type="text" name="note" placeholder="Note (optional)" size="34" aria-label="Optional note">
+  </div>
+  {% if not d.student_id %}<p class="muted small" style="margin-bottom:0">This row is not tied to a student, so it cannot be decided here. Add the student to the roster, or mark them from the results page.</p>{% endif %}
+  <p class="muted small" style="margin-bottom:0">Deciding as <strong>{{ me.user_id if me else '–' }}</strong>. After you decide, the next flagged row opens automatically.</p>
+</form>
+{% else %}<div class="flash ok" style="margin-top:16px">This row has already been decided.</div>{% endif %}
+</div>
+{% endblock %}

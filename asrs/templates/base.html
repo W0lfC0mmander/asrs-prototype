@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Home{% endblock %} · ASRS</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="/">ASRS <small>Attendance Signature Review</small></a>
+  <nav aria-label="Main"><a href="/">Classes</a><a href="/audit">Audit log</a></nav>
+  <form class="who" method="post" action="/whoami">
+    <label for="who">Signed in as</label>
+    <select id="who" name="user_id" onchange="this.form.submit()">
+      {% for u in staff %}<option value="{{ u.user_id }}" {{ 'selected' if me and me.user_id == u.user_id }}>{{ u.name }} ({{ u.role }})</option>{% endfor %}
+    </select>
+  </form>
+</div></header>
+<main class="wrap">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+<footer>Runs only on this computer. Sheets and results are stored in the <code>data</code> folder and are never uploaded anywhere.</footer>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

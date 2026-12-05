@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}Classes{% endblock %}
+{% block body %}
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+  <div><h1>Your classes</h1><p class="lead" style="margin:0">Upload a sign-in sheet, then review only the rows the program is unsure about.</p></div>
+  <a class="btn" href="{{ url_for('class_new') }}">+ New class</a>
+</div>
+{% if not classes %}
+<div class="card" style="margin-top:18px">
+  <h2>Get started in three steps</h2>
+  <div class="steps">
+    <div><b>1. Create a class</b><br>Upload the first-week sheet. The program learns each student’s signature from it.</div>
+    <div><b>2. Upload a weekly sheet</b><br>A photo or PDF scan of the sign-in page for that day.</div>
+    <div><b>3. Review the flagged rows</b><br>Clear matches are marked present. Anything unclear waits for you. Nothing is ever marked absent automatically.</div>
+  </div>
+  <p style="margin-top:18px"><a class="btn big" href="{{ url_for('class_new') }}">Create your first class</a></p>
+</div>
+{% else %}
+<div class="grid" style="margin-top:18px">
+{% for c in classes %}
+  <a class="card" style="text-decoration:none;color:inherit;margin:0" href="{{ url_for('class_page', sid=c.id) }}">
+    <h2>{{ c.id }}</h2>
+    <p class="muted small" style="margin:0 0 12px">{{ c.students }} students · {{ c.references }} reference signatures · {{ c.sessions }} sheet{{ '' if c.sessions == 1 else 's' }} uploaded</p>
+    {% if c.pending %}<span class="chip warn">! {{ c.pending }} row{{ '' if c.pending == 1 else 's' }} waiting for review</span>
+    {% elif c.sessions %}<span class="chip ok">✓ Nothing waiting</span>{% else %}<span class="chip muted">No sheets yet</span>{% endif %}
+  </a>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

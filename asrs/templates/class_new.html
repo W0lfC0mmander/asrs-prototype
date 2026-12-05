@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}New class{% endblock %}
+{% block body %}
+<h1>New class</h1>
+<p class="lead">Upload the first-week sign-in sheet. The program reads the printed names and keeps each student’s signature as their reference.</p>
+<form class="card" method="post" enctype="multipart/form-data" data-upload>
+  <div class="row" style="margin-bottom:18px">
+    <label class="f">Class name<input type="text" name="name" required maxlength="40" placeholder="e.g. CEN4010 Fall" style="min-width:260px"></label>
+    <label class="f">Match threshold <small>Higher = fewer automatic matches, more review (0–1)</small>
+      <input type="number" name="threshold" min="0" max="1" step="0.01" value="0.77" style="width:110px"></label>
+  </div>
+  <label class="drop"><input type="file" name="sheet" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
+    <strong>Drop the first-week sheet here, or click to choose</strong><span class="muted small">PDF or JPEG. Optional: you can add it later.</span><div class="name"></div></label>
+  <p style="margin-top:18px"><button class="btn big" type="submit">Create class</button></p>
+  <p class="privacy">The default threshold 0.77 was set on real sheets so that wrong matches are rare. The program’s matching is still basic, so expect many rows to need a quick human look.</p>
+</form>
+{% endblock %}

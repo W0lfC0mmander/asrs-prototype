@@ -117,8 +117,11 @@ def find_table(gray):
     return vfits, [f for f, _ in hl]
 
 
-def _cell(gray, v0, v1, h0, h1, margin=6):
-    """Perspective-rectify the cell bounded by vertical lines v0,v1 and horizontal lines h0,h1."""
+def _cell(gray, v0, v1, h0, h1, margin=6, vpad=0):
+    """Perspective-rectify the cell bounded by vertical lines v0,v1 and horizontal lines h0,h1.
+    vpad > 0 grows the cell up and down by that many pixels (handwriting often spills over the rules)."""
+    if vpad:
+        h0, h1 = (h0[0], h0[1] - vpad), (h1[0], h1[1] + vpad)
     tl, tr = _intersect(v0, h0), _intersect(v1, h0)
     bl, br = _intersect(v0, h1), _intersect(v1, h1)
     cw = int(max(np.hypot(*np.subtract(tr, tl)), np.hypot(*np.subtract(br, bl))))
@@ -183,8 +186,15 @@ def analyse_page(gray, do_ocr=True):
     vl, hl = t
     name_iv, z_iv, sig_iv = _layout(gray, vl, hl)
     rows = []
-    for h0, h1 in zip(hl[:-1], hl[1:]):
-        row = {"name_img": _cell(gray, *name_iv, h0, h1), "sig": _cell(gray, *sig_iv, h0, h1)}
+    pairs = list(zip(hl[:-1], hl[1:]))
+    pitches = [abs(b[1] - a[1]) for a, b in pairs]
+    typical = float(np.median(pitches))
+    for (h0, h1), pitch in zip(pairs, pitches):
+        if pitch < 0.55 * typical:                     # a sliver between two rules is not a table row
+            continue
+        row = {"name_img": _cell(gray, *name_iv, h0, h1), "sig": _cell(gray, *sig_iv, h0, h1),
+               "sig_loose": _cell(gray, *sig_iv, h0, h1, margin=2),
+               "sig_wide": _cell(gray, *sig_iv, h0, h1, margin=2, vpad=int(0.22 * pitch))}
         if do_ocr:
             row["name"] = " ".join(_ocr(row["name_img"], "--psm 7").split())
             row["znum"] = (_ocr(_cell(gray, *z_iv, h0, h1), "--psm 7 -c tessedit_char_whitelist=Z0123456789")

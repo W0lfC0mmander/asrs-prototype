@@ -12,6 +12,7 @@ import numpy as np
 MODEL_VERSION = "baseline-blurcorr-0.3"
 CANVAS = (256, 96)            # w, h
 BLUR_SIGMA = 4.0
+MIN_INK_CONTRAST = 40        # gray levels the ink must be darker than the paper
 
 
 def _is_straight_rule(ys, xs, crop_w, crop_h):
@@ -34,7 +35,11 @@ def _flatten(gray):
 
 
 def _ink_mask(gray):
-    _, bw = cv2.threshold(_flatten(gray), 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    flat = _flatten(gray)
+    _, bw = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    ink = flat[bw > 0]
+    if ink.size == 0 or float(np.median(flat)) - float(ink.mean()) < MIN_INK_CONTRAST:
+        return np.zeros_like(bw)                  # nothing meaningfully darker than the paper: an empty cell
     n, lab, stats, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
     keep = np.zeros_like(bw)
     for i in range(1, n):

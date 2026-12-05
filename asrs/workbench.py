@@ -52,9 +52,17 @@ def get_item_detail(conn, item_id):
     crop = conn.execute("SELECT crop FROM row_records WHERE scan_id=? AND row_index=?",
                         (it["scan_id"], it["row_index"])).fetchone()
     d["scan_png"] = crop["crop"] if crop else None
+    disp = conn.execute("SELECT png FROM display_images WHERE kind='row' AND key1=? AND key2=?",
+                        (it["scan_id"], it["row_index"])).fetchone()
+    if disp:
+        d["scan_png"] = disp["png"]                      # people see the padded crop; scoring used the tight one
     ref = conn.execute("SELECT image FROM reference_signatures WHERE student_id=? AND version=?",
                        (it["student_id"], it["reference_version"])).fetchone() if it["reference_version"] else None
     d["reference_png"] = ref["image"] if ref else None
+    rdisp = conn.execute("SELECT png FROM display_images WHERE kind='ref' AND key1=? AND key2=?",
+                         (it["student_id"], it["reference_version"])).fetchone() if it["reference_version"] else None
+    if rdisp:
+        d["reference_png"] = rdisp["png"]
     return d
 
 

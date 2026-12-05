@@ -51,7 +51,7 @@ def signature(student_seed: int, sample_seed: int, jitter=0.012):
 
 # ---- attendance sheet ------------------------------------------------------
 PAGE_W, PAGE_H = 1700, 2200
-COL_X = [100, 200, 800, 1600]          # left, after "#", after name, right
+COL_X = [100, 800, 1600]               # left, name|signature, right (same layout as the real sheets)
 TABLE_Y0, ROW_H_MAX = 250, 120
 
 
@@ -67,21 +67,19 @@ def make_sheet(roster_names, signatures, path, seed=0):
         cv2.line(page, (COL_X[0], y), (COL_X[-1], y), 0, 3)
     for x in COL_X:
         cv2.line(page, (x, ys[0]), (x, ys[-1]), 0, 3)
-    for j, h in enumerate(["#", "Printed name", "Signature"]):
+    for j, h in enumerate(["Printed name", "Signature"]):
         cv2.putText(page, h, (COL_X[j] + 15, ys[0] + row_h - 35),
                     cv2.FONT_HERSHEY_SIMPLEX, 1.2, 0, 2, cv2.LINE_AA)
     for i, name in enumerate(roster_names):
         top = ys[i + 1]
-        cv2.putText(page, str(i + 1), (COL_X[0] + 25, top + row_h - 40),
-                    cv2.FONT_HERSHEY_SIMPLEX, 1.1, 0, 2, cv2.LINE_AA)
-        cv2.putText(page, name, (COL_X[1] + 15, top + row_h - 40),
+        cv2.putText(page, name, (COL_X[0] + 15, top + row_h - 40),
                     cv2.FONT_HERSHEY_SIMPLEX, 1.1, 0, 2, cv2.LINE_AA)
         sig = signatures[i]
         if sig is not None:
-            cw, ch = COL_X[3] - COL_X[2] - 30, row_h - 24
+            cw, ch = COL_X[2] - COL_X[1] - 30, row_h - 24
             f = min(cw / sig.shape[1], ch / sig.shape[0])
             small = cv2.resize(sig, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
-            x = COL_X[2] + 15 + (cw - small.shape[1]) // 2
+            x = COL_X[1] + 15 + (cw - small.shape[1]) // 2
             y = top + 12 + (ch - small.shape[0]) // 2
             roi = page[y:y + small.shape[0], x:x + small.shape[1]]
             page[y:y + small.shape[0], x:x + small.shape[1]] = np.minimum(roi, small)

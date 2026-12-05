@@ -10,3 +10,5 @@ demo_out/
 *.png
 real_data/
 cache/
+data/
+instance/

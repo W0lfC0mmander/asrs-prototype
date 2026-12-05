@@ -29,6 +29,11 @@ CREATE TABLE IF NOT EXISTS attendance(student_id TEXT NOT NULL, section_id TEXT 
 CREATE TABLE IF NOT EXISTS audit_log(entry_id INTEGER PRIMARY KEY AUTOINCREMENT, scan_id TEXT,
     row_index INTEGER, student_id TEXT, event_type TEXT NOT NULL, payload TEXT NOT NULL,
     actor TEXT NOT NULL, timestamp TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS row_info(scan_id TEXT NOT NULL, row_index INTEGER NOT NULL, ocr_name TEXT,
+    ocr_z TEXT, page INTEGER, outcome TEXT, confidence REAL, PRIMARY KEY(scan_id, row_index));
+CREATE TABLE IF NOT EXISTS display_images(kind TEXT NOT NULL, key1 TEXT NOT NULL, key2 INTEGER NOT NULL,
+    png BLOB NOT NULL, PRIMARY KEY(kind, key1, key2));   -- padded crops shown to people; scoring uses the tight crops
+CREATE TABLE IF NOT EXISTS student_alias(alias TEXT PRIMARY KEY, student_id TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit_log
     BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit_log
@@ -41,7 +46,9 @@ def now_iso():
 
 
 def connect(path=":memory:"):
-    conn = sqlite3.connect(str(path))
+    conn = sqlite3.connect(str(path), timeout=30)      # web UI: a background job writes while pages read
     conn.row_factory = sqlite3.Row
+    if str(path) != ":memory:":
+        conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
     return conn
