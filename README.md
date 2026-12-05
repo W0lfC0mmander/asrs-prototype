@@ -10,7 +10,7 @@ Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs 
 2. **Upload a sheet** - drag in a photo/PDF, pick the date, and watch the progress bar (about 15 s per page).
 3. **Results** - verified-present rows, rows needing review, and roster students not found on the sheet.
 4. **Review** - side-by-side signatures; **P** = present, **A** = absent, the next flagged row opens automatically.
-5. **Download CSV** or browse the **Audit log**.
+5. **Export** a session as a Canvas gradebook CSV, an Excel file, or a plain CSV (the Canvas file leaves unreviewed students blank, never zero), or browse the **Audit log**.
 Runs on 127.0.0.1 only. The database and uploaded sheets live in `./data` (git-ignored). "Signed in as" is a dropdown,
 not a login. Pass a different folder with `ASRS_DATA=/path python -m asrs.app`.
 
@@ -68,3 +68,9 @@ No hand-labelled ground truth exists: later signatures are assumed genuine for t
 ## AI-assistance record (report Section 8.3)
 Claude generated the scaffold, matcher, synthetic fixtures, and tests. Review line by line before submitting:
 `policy.py`, `attendance.py`, `audit.py`. The 0.55 threshold was suggested by `evaluate.py`, not validated on real data.
+
+### Exporting to Canvas
+Create a points assignment in Canvas named like the CSV header (e.g. `Attendance 2026-09-29`), then
+Gradebook > Import and choose `canvas_import_<class>_<date>.csv`. Present = 1, Absent = 0; students still
+waiting for review are left blank so Canvas makes no change. The Z-Number goes in the `SIS User ID` column;
+if your school uses it as the SIS Login ID instead, move it before importing. Check Canvas's import preview.

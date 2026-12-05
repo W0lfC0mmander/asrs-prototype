@@ -229,18 +229,32 @@ def create_app(db_path=None, data_dir=None, sync_jobs=False):
             flash(str(e), "bad")
         return back(url_for("session_page", sid=sid, date=date))
 
-    @app.get("/classes/<sid>/sessions/<date>/export.csv")
-    def session_export(sid, date):
+    def send_export(sid, date, kind, suffix, mimetype, name, fn):
         if not DATE_RE.fullmatch(date):
             abort(404)
-        tmp = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
+        tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
         tmp.close()
-        export.export_csv(conn(), sid, date, tmp.name)
+        fn(conn(), sid, date, tmp.name)
         with conn():
-            audit.log(conn(), "EXPORT", me().user_id, {"section_id": sid, "session_date": date})
-        resp = send_file(tmp.name, mimetype="text/csv", as_attachment=True, download_name=f"attendance_{sid}_{date}.csv")
+            audit.log(conn(), "EXPORT", me().user_id, {"section_id": sid, "session_date": date, "format": kind})
+        resp = send_file(tmp.name, mimetype=mimetype, as_attachment=True, download_name=name)
         resp.call_on_close(lambda: os.unlink(tmp.name))
         return resp
+
+    @app.get("/classes/<sid>/sessions/<date>/export.csv")
+    def session_export(sid, date):
+        return send_export(sid, date, "csv", ".csv", "text/csv", f"attendance_{sid}_{date}.csv", export.export_csv)
+
+    @app.get("/classes/<sid>/sessions/<date>/export-canvas.csv")
+    def session_export_canvas(sid, date):
+        return send_export(sid, date, "canvas-csv", ".csv", "text/csv", f"canvas_import_{sid}_{date}.csv",
+                           export.export_canvas_csv)
+
+    @app.get("/classes/<sid>/sessions/<date>/export.xlsx")
+    def session_export_xlsx(sid, date):
+        return send_export(sid, date, "xlsx", ".xlsx",
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                           f"attendance_{sid}_{date}.xlsx", export.export_xlsx)
 
     # ---- images ------------------------------------------------------------------------------
     def png(blob):

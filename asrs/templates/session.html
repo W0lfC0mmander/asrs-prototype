@@ -5,7 +5,13 @@
   <h1>{{ date }} sign-in sheet</h1>
   <div class="row">
     {% if counts.pending %}<a class="btn" href="{{ url_for('review_list', sid=sid) }}">Review {{ counts.pending }} flagged</a>{% endif %}
-    <a class="btn ghost" href="{{ url_for('session_export', sid=sid, date=date) }}">Download CSV</a>
+    <details class="menu"><summary class="btn ghost">Export &#9662;</summary>
+      <div class="menu-body">
+        <a href="{{ url_for('session_export_canvas', sid=sid, date=date) }}">Canvas gradebook CSV</a>
+        <a href="{{ url_for('session_export_xlsx', sid=sid, date=date) }}">Excel (.xlsx)</a>
+        <a href="{{ url_for('session_export', sid=sid, date=date) }}">Plain CSV</a>
+        <p class="small muted">Students still waiting for review are left blank in the Canvas file, never zero.</p>
+      </div></details>
   </div>
 </div>
 <div class="stats">

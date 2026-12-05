@@ -74,6 +74,27 @@ class WebFlow(unittest.TestCase):
         self.assertEqual(len(rows), 9)
         self.assertTrue(any(e["event_type"] == "EXPORT" for e in audit.query_log(self.conn())))
 
+    def test_canvas_and_excel_exports(self):
+        import openpyxl
+        resp = self.c.get("/classes/TEST/sessions/2026-11-03/export-canvas.csv")
+        self.assertEqual(resp.status_code, 200)
+        rows = list(csv.reader(io.StringIO(resp.get_data(as_text=True).lstrip("\ufeff"))))
+        self.assertEqual(rows[0][:5], ["Student", "ID", "SIS User ID", "SIS Login ID", "Section"])
+        self.assertIn("Attendance 2026-11-03", rows[0][5])
+        self.assertEqual(rows[1][0].strip(), "Points Possible")
+        grades = [r[5] for r in rows[2:]]
+        self.assertEqual(len(grades), 9)
+        self.assertTrue(set(grades) <= {"1", "0", ""})
+        pending = self.conn().execute("SELECT COUNT(*) FROM review_items WHERE status='PENDING'").fetchone()[0]
+        self.assertGreaterEqual(grades.count(""), pending)        # unreviewed students are blank, not zero
+        resp = self.c.get("/classes/TEST/sessions/2026-11-03/export.xlsx")
+        self.assertEqual(resp.status_code, 200)
+        ws = openpyxl.load_workbook(io.BytesIO(resp.get_data())).active
+        self.assertEqual(ws.max_row, 10)
+        self.assertEqual(ws["E1"].value, "Status")
+        fmts = {e["details"] if isinstance(e, dict) and "details" in e else str(e) for e in audit.query_log(self.conn())}
+        self.assertTrue(any("canvas-csv" in f for f in fmts) and any("xlsx" in f for f in fmts))
+
     def test_student_role_cannot_decide(self):
         c = self.conn()
         with c:
