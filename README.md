@@ -37,7 +37,7 @@ not a login. Pass a different folder with `ASRS_DATA=/path python -m asrs.app`.
 |---|---|---|
 | `ASRS_DATA` | Folder for the database and uploaded sheets | `./data` (git-ignored) |
 | `ASRS_DB` | Path of the database file | `<ASRS_DATA>/asrs.db` |
-| Match threshold | Score a signature needs to be auto-marked present; set per class when the class is created | see the class setup form |
+| Match threshold | Score a signature needs to be auto-marked present; set per class when the class is created | 0.77 (calibrated on real sheets) |
 
 ## Command-line scripts
     python demo.py                      # end-to-end evidence for report Section 8.4 -> demo_out/
