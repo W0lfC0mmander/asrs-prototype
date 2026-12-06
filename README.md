@@ -1,7 +1,7 @@
 # ASRS prototype (CEN 4010)
 
-Rudimentary implementation of the Decision Intelligence pipeline from the Assignment 2
-Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs on synthetic signatures only.
+A working prototype of the Decision Intelligence pipeline described in the ASRS Solution Design Report.
+Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Built and tested on synthetic signatures, and evaluated locally on real sheets that are not included.
 
 Repository: https://github.com/W0lfC0mmander/asrs-prototype
 
@@ -40,7 +40,7 @@ not a login. Pass a different folder with `ASRS_DATA=/path python -m asrs.app`.
 | Match threshold | Score a signature needs to be auto-marked present; set per class when the class is created | 0.77 (calibrated on real sheets) |
 
 ## Command-line scripts
-    python demo.py                      # end-to-end evidence for report Section 8.4 -> demo_out/
+    python demo.py                      # end-to-end synthetic demo; writes to demo_out/
     python -m unittest discover -s tests -v
     python evaluate.py                  # score separability (FR-4 / NFR-8 baseline)
     ASRS_DB=demo_out/asrs.db python -m asrs.app   # Review UI at http://localhost:5000
@@ -97,9 +97,10 @@ No hand-labelled ground truth exists: later signatures are assumed genuine for t
 - NFR-1/NFR-2 not met: no encryption at rest/TLS, and "login" is a user-id lookup with no passwords.
 - NFR-5 (50 students < 5 min) not yet measured. Reading a real sheet page takes ~5 s for table detection plus ~10 s of OCR.
 
-## AI-assistance record (report Section 8.3)
-Claude generated the scaffold, matcher, synthetic fixtures, and tests. Review line by line before submitting:
-`policy.py`, `attendance.py`, `audit.py`. The 0.55 threshold was suggested by `evaluate.py`, not validated on real data.
+## AI-assistance record
+Claude generated the scaffold, matcher, synthetic fixtures, and tests. The author reviewed the control code
+(`policy.py`, `attendance.py`, `audit.py`) line by line. The 0.55 threshold came from `evaluate.py` on synthetic data and
+must not be used on real sheets; the default of 0.77 was calibrated on real sheets.
 
 ### Exporting to Canvas
 Create a points assignment in Canvas named like the CSV header (e.g. `Attendance 2026-09-29`), then
