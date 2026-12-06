@@ -3,6 +3,22 @@
 Rudimentary implementation of the Decision Intelligence pipeline from the Assignment 2
 Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs on synthetic signatures only.
 
+## Purpose
+ASRS (Attendance Signature Recognition System) helps an instructor or TA take attendance from a paper sign-in sheet.
+It reads a scanned or photographed sheet, compares each signature with that student's stored reference signature,
+and marks a student present automatically only when the match is strong. Every other row goes to a person for a
+decision. The system never marks anyone absent on its own, and every decision is written to an append-only audit log.
+The project came from a real problem: a student who signed the sheet was marked absent after a manual check.
+
+## Architecture summary
+ASRS follows the Decision Intelligence pipeline: gather evidence, score a candidate match, apply a policy, and route
+anything uncertain to an accountable human. The matcher only returns a score, the policy engine turns the score into
+"auto-present" or "needs review", and the record store is the only code that writes an attendance status. See the
+component map and "How the key controls are enforced" below, and the Solution Design Report for the full design and test evidence.
+
+## Prerequisites
+Python 3.13, plus the `tesseract-ocr` and `poppler-utils` programs (see the setup steps below).
+
 ## Web app (recommended)
     pip install -r requirements.txt     # also needs the tesseract-ocr and poppler-utils programs
     python -m asrs.app                  # then open http://127.0.0.1:5000
