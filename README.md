@@ -3,6 +3,8 @@
 Rudimentary implementation of the Decision Intelligence pipeline from the Assignment 2
 Solution Design Report. Python 3.13 + OpenCV/NumPy/SciPy + SQLite + Flask. Runs on synthetic signatures only.
 
+Repository: https://github.com/W0lfC0mmander/asrs-prototype
+
 ## Purpose
 ASRS (Attendance Signature Recognition System) helps an instructor or TA take attendance from a paper sign-in sheet.
 It reads a scanned or photographed sheet, compares each signature with that student's stored reference signature,
@@ -30,11 +32,25 @@ Python 3.13, plus the `tesseract-ocr` and `poppler-utils` programs (see the setu
 Runs on 127.0.0.1 only. The database and uploaded sheets live in `./data` (git-ignored). "Signed in as" is a dropdown,
 not a login. Pass a different folder with `ASRS_DATA=/path python -m asrs.app`.
 
+## Configuration
+| Setting | What it does | Default |
+|---|---|---|
+| `ASRS_DATA` | Folder for the database and uploaded sheets | `./data` (git-ignored) |
+| `ASRS_DB` | Path of the database file | `<ASRS_DATA>/asrs.db` |
+| Match threshold | Score a signature needs to be auto-marked present; set per class when the class is created | 0.77 (calibrated on real sheets) |
+
 ## Command-line scripts
     python demo.py                      # end-to-end evidence for report Section 8.4 -> demo_out/
     python -m unittest discover -s tests -v
     python evaluate.py                  # score separability (FR-4 / NFR-8 baseline)
     ASRS_DB=demo_out/asrs.db python -m asrs.app   # Review UI at http://localhost:5000
+
+## Sample and authorized data
+- **Use synthetic data to try the system.** `python demo.py` builds a synthetic sheet and runs it end to end, and
+  `asrs/synthetic.py` generates sheets for tests. No real student data is needed.
+- **Real sheets are education records (FERPA).** Only use real sign-in sheets with the instructor's approval, keep them on
+  your own computer, and never commit them. `.gitignore` excludes PDFs, images, databases and the `data/` folder.
+- **Reference signatures** come from an authorized first-week sheet, uploaded by an instructor or TA when a class is created.
 
 ## Component map
 | Report component | Module |
